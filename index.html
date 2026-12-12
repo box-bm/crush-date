@@ -3,541 +3,834 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>¿Quieres salir conmigo?</title>
+<title>Una pequeña luz ✦</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --pink: #ff5d8f;
-    --pink-dark: #e23e6f;
-    --bg1: #ffe0ec;
-    --bg2: #ffd1e8;
-    --text: #5a2a3a;
+    --ink: #070a20;
+    --panel: #121842;
+    --panel-hi: #222a63;
+    --panel-lo: #0a0e2c;
+    --border: #e9e6ff;
+    --gold: #ffe9a8;
+    --gold2: #ffc95a;
+    --text: #e9e6ff;
+    --muted: #9aa0d6;
   }
-
   * { box-sizing: border-box; }
-
   html, body {
-    margin: 0;
-    height: 100%;
+    margin: 0; height: 100%; overflow: hidden;
+    background: var(--ink); color: var(--text);
+    font-family: "VT323", monospace;
+    -webkit-tap-highlight-color: transparent;
+  }
+  canvas {
+    position: fixed; inset: 0; display: block;
+    image-rendering: pixelated; image-rendering: crisp-edges;
   }
 
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    background: linear-gradient(135deg, var(--bg1), var(--bg2));
-    color: var(--text);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 100%;
-    padding: 24px;
-    overflow-x: hidden;
+  /* Caja pixel art: bordes con muescas en las esquinas */
+  .px {
+    background: var(--panel);
+    box-shadow:
+      0 -4px 0 0 var(--border), 0 4px 0 0 var(--border),
+      -4px 0 0 0 var(--border), 4px 0 0 0 var(--border),
+      inset -4px -4px 0 0 var(--panel-lo), inset 4px 4px 0 0 var(--panel-hi);
   }
 
-  .card {
-    background: #fff;
-    border-radius: 28px;
-    box-shadow: 0 20px 60px rgba(226, 62, 111, 0.25);
-    padding: 40px 32px;
-    max-width: 480px;
-    width: 100%;
-    text-align: center;
-    position: relative;
-    z-index: 2;
+  .hud {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    font-family: "Press Start 2P", monospace; font-size: 10px;
+    letter-spacing: 2px; color: var(--muted); padding: 10px 14px;
+    display: flex; gap: 6px; align-items: center; z-index: 3;
+    transition: opacity .4s steps(4);
+  }
+  .hud .s { color: #3b4180; font-family: system-ui, sans-serif; font-size: 14px; }
+  .hud .s.on { color: var(--gold); text-shadow: 0 0 6px rgba(255, 201, 90, .7); }
+  .hud .s.pop { animation: pop .35s steps(3); }
+
+  #dialog {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+    width: min(92vw, 620px); min-height: 118px;
+    padding: 16px 22px 26px; font-size: 27px; line-height: 1.12;
+    cursor: pointer; z-index: 4; user-select: none;
+  }
+  #dialog.show { animation: rise .32s steps(4); }
+  #dialog .label {
+    font-family: "Press Start 2P", monospace; font-size: 10px;
+    color: var(--gold); margin-bottom: 10px; letter-spacing: 1px;
+  }
+  #dialog .hint {
+    position: absolute; right: 18px; bottom: 9px;
+    font-family: "Press Start 2P", monospace; font-size: 9px; color: var(--gold);
+    animation: blink 1s steps(1) infinite;
   }
 
-  h1 {
-    font-size: 2rem;
-    margin: 0 0 8px;
-    line-height: 1.2;
+  .panel {
+    position: fixed; left: 50%; top: 62%; transform: translate(-50%, -50%);
+    width: min(90vw, 460px); padding: 28px 24px; text-align: center; z-index: 5;
+  }
+  .panel.show { animation: zoom .4s steps(5); }
+  .panel h2 {
+    font-family: "Press Start 2P", monospace; font-size: 15px; line-height: 1.6;
+    margin: 6px 0 12px; color: var(--gold);
+  }
+  .panel p { font-size: 25px; margin: 0 0 22px; color: var(--text); line-height: 1.1; }
+  .panel .icon { font-family: system-ui, sans-serif; color: var(--gold2); font-size: 18px; animation: bob 1.2s steps(2) infinite; display: inline-block; }
+
+  .btns { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+  .pbtn {
+    font-family: "Press Start 2P", monospace; font-size: 11px; letter-spacing: 1px;
+    border: none; cursor: pointer; padding: 15px 18px; position: relative;
+    background: var(--gold2); color: #2a1a0a;
+    box-shadow:
+      0 -4px 0 0 #2a1a0a, 0 4px 0 0 #2a1a0a, -4px 0 0 0 #2a1a0a, 4px 0 0 0 #2a1a0a,
+      inset -4px -4px 0 0 #c98a2a, inset 4px 4px 0 0 #ffe9a8;
+    transition: transform .08s steps(1);
+  }
+  .pbtn:hover { transform: translateY(-3px); }
+  .pbtn:active { transform: translateY(2px); }
+  .pbtn::before {
+    content: "✦"; font-family: system-ui, sans-serif; position: absolute; left: -22px; top: 50%; transform: translateY(-50%);
+    color: var(--gold); opacity: 0; transition: opacity .1s steps(1);
+  }
+  .pbtn:hover::before, .pbtn:focus-visible::before { opacity: 1; animation: blink .6s steps(1) infinite; }
+  .pbtn.alt {
+    background: var(--panel-hi); color: var(--text);
+    box-shadow:
+      0 -4px 0 0 var(--border), 0 4px 0 0 var(--border), -4px 0 0 0 var(--border), 4px 0 0 0 var(--border),
+      inset -4px -4px 0 0 var(--panel-lo), inset 4px 4px 0 0 #333c86;
   }
 
-  .subtitle {
-    margin: 0 0 28px;
-    opacity: 0.7;
-    font-size: 1rem;
+  form { text-align: left; }
+  form label { display: block; font-family: "Press Start 2P"; font-size: 9px; color: var(--gold); margin: 14px 0 8px; }
+  form input {
+    width: 100%; font-family: "VT323"; font-size: 24px; color: var(--text);
+    background: var(--panel-lo); border: none; padding: 8px 10px; outline: none;
+    box-shadow: inset 0 0 0 3px #333c86; color-scheme: dark;
+  }
+  form input:focus { box-shadow: inset 0 0 0 3px var(--gold2); }
+  form .pbtn { width: 100%; margin-top: 22px; }
+
+  .detail { background: var(--panel-lo); padding: 10px; margin: 10px 0; font-size: 24px; box-shadow: inset 0 0 0 3px #333c86; }
+  .detail b { display: block; font-family: "Press Start 2P"; font-size: 11px; color: var(--gold); margin-top: 6px; line-height: 1.6; }
+
+  .floater {
+    position: fixed; font-family: system-ui, sans-serif; z-index: 6; pointer-events: none;
+    font-family: "Press Start 2P"; font-size: 9px; color: var(--gold);
+    text-shadow: 2px 2px 0 var(--ink); animation: floatUp 1.4s steps(10) forwards;
+    white-space: nowrap; transform: translateX(-50%);
   }
 
-  .emoji-big {
-    font-size: 4rem;
-    margin-bottom: 12px;
-    display: block;
-    animation: bounce 1.2s ease-in-out infinite;
-  }
-
-  @keyframes bounce {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
-  }
-
-  .buttons {
-    display: flex;
-    gap: 16px;
-    justify-content: center;
-    align-items: center;
-    flex-wrap: wrap;
-    position: relative;
-    min-height: 64px;
-  }
-
-  button {
-    font-family: inherit;
-    font-size: 1.1rem;
-    font-weight: 700;
-    border: none;
-    border-radius: 50px;
-    padding: 14px 32px;
-    cursor: pointer;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-  }
-
-  .btn-yes {
-    background: var(--pink);
-    color: #fff;
-    box-shadow: 0 8px 20px rgba(255, 93, 143, 0.5);
-  }
-
-  .btn-yes:hover {
-    transform: scale(1.08);
-  }
-
-  .btn-no {
-    background: #eee;
-    color: #888;
-  }
-
-  /* cuando el botón "no" empieza a huir */
-  .btn-no.runaway {
-    position: fixed;
-    z-index: 5;
-    transition: top 0.25s ease, left 0.25s ease;
-  }
-
-  form {
-    text-align: left;
-    margin-top: 8px;
-  }
-
-  label {
-    display: block;
-    font-weight: 600;
-    margin: 16px 0 6px;
-    font-size: 0.95rem;
-  }
-
-  input {
-    width: 100%;
-    font-family: inherit;
-    font-size: 1rem;
-    padding: 12px 14px;
-    border: 2px solid #f0c8d8;
-    border-radius: 14px;
-    outline: none;
-    transition: border-color 0.15s;
-  }
-
-  input:focus { border-color: var(--pink); }
-
-  .btn-full {
-    width: 100%;
-    margin-top: 24px;
-    background: var(--pink);
-    color: #fff;
-    box-shadow: 0 8px 20px rgba(255, 93, 143, 0.5);
-  }
-
-  .invitation {
-    text-align: center;
-  }
-
-  .invitation .detail {
-    background: var(--bg1);
-    border-radius: 18px;
-    padding: 18px;
-    margin: 18px 0;
-    font-size: 1.1rem;
-  }
-
-  .invitation .detail strong { display: block; font-size: 1.4rem; margin-top: 4px; }
-
-  .share-box {
-    display: flex;
-    gap: 8px;
-    margin-top: 12px;
-  }
-
+  .g { font-family: system-ui, "Segoe UI Symbol", sans-serif; font-size: 1.15em; }
+  .share-label { display: block; font-family: "Press Start 2P"; font-size: 9px; color: var(--gold); margin: 18px 0 10px; }
+  .share-box { display: flex; gap: 12px; align-items: stretch; }
   .share-box input {
-    flex: 1;
-    font-size: 0.85rem;
-    background: #faf2f6;
+    flex: 1; min-width: 0; font-family: "VT323"; font-size: 18px; color: var(--muted);
+    background: var(--panel-lo); border: none; padding: 6px 8px; outline: none;
+    box-shadow: inset 0 0 0 3px #333c86;
   }
-
-  .copy-btn {
-    background: var(--pink);
-    color: #fff;
-    padding: 12px 18px;
-    font-size: 0.95rem;
-    white-space: nowrap;
+  .share-box .pbtn { padding: 10px 12px; font-size: 9px; }
+  .stack { display: flex; flex-direction: column; gap: 18px; margin-top: 22px; }
+  .stack a { text-decoration: none; }
+  .stack .pbtn { width: 100%; }
+  .pbtn.wa {
+    background: #3fcf6e; color: #06260f;
+    box-shadow:
+      0 -4px 0 0 #06260f, 0 4px 0 0 #06260f, -4px 0 0 0 #06260f, 4px 0 0 0 #06260f,
+      inset -4px -4px 0 0 #239a4c, inset 4px 4px 0 0 #8af0a8;
   }
+  #card { max-height: 92vh; overflow-y: auto; }
+  .hidden { display: none !important; }
 
-  .share-actions {
-    display: flex;
-    gap: 10px;
-    margin-top: 14px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
+  @keyframes blink { 50% { opacity: 0; } }
+  @keyframes bob { 50% { transform: translateY(-4px); } }
+  @keyframes pop { 50% { transform: scale(1.8); } }
+  @keyframes rise { from { transform: translate(-50%, 30px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+  @keyframes zoom { from { transform: translate(-50%, -50%) scale(.5); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+  @keyframes floatUp { to { transform: translate(-50%, -40px); opacity: 0; } }
 
-  .share-actions a {
-    text-decoration: none;
-    flex: 1;
-    min-width: 130px;
-  }
-
-  .btn-wa {
-    background: #25d366;
-    color: #fff;
-    width: 100%;
-  }
-
-  .btn-secondary {
-    background: #eee;
-    color: #555;
-    width: 100%;
-  }
-
-  .hidden { display: none; }
-
-  /* Corazones que estallan al decir que sí */
-  .hearts {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-    z-index: 1;
-  }
-
-  .hearts span {
-    position: absolute;
-    bottom: -40px;
-    font-size: 1.5rem;
-    animation: float-up linear forwards;
-  }
-
-  @keyframes float-up {
-    to { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
-  }
-
-  /* Fondo permanente con muchos corazones en paralaje */
-  .bg-hearts {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-    z-index: 0;
-  }
-
-  .bg-hearts span {
-    position: absolute;
-    top: -10vh;
-    will-change: transform;
-    animation: drift linear infinite;
-    opacity: 0.85;
-  }
-
-  /* Tres capas con velocidades distintas = efecto paralaje */
-  .bg-hearts .layer-back  { font-size: 1rem;   opacity: 0.45; filter: blur(0.6px); }
-  .bg-hearts .layer-mid   { font-size: 1.6rem; opacity: 0.65; }
-  .bg-hearts .layer-front { font-size: 2.4rem; opacity: 0.85; }
-
-  @keyframes drift {
-    0%   { transform: translateY(-10vh) translateX(0)      rotate(0deg); }
-    50%  { transform: translateY(55vh)  translateX(var(--sway, 20px)) rotate(180deg); }
-    100% { transform: translateY(120vh) translateX(0)      rotate(360deg); }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .bg-hearts span { animation: none; opacity: 0.25; }
+  @media (max-width: 640px) {
+    #dialog { font-size: 23px; min-height: 104px; bottom: 16px; }
+    .panel h2 { font-size: 12px; }
+    .panel p { font-size: 22px; }
   }
 </style>
 </head>
 <body>
-  <div class="bg-hearts" id="bgHearts"></div>
-  <div class="hearts" id="hearts"></div>
+  <canvas id="sky" aria-label="Paisaje nocturno en pixel art con la Osa Mayor"></canvas>
 
-  <div class="card">
-    <!-- ===== PASO 1: La pregunta ===== -->
-    <section id="step-ask">
-      <span class="emoji-big" id="askEmoji">🥺</span>
-      <h1 id="askTitle">¿Quieres salir conmigo?</h1>
-      <p class="subtitle" id="askSubtitle">Piénsalo bien... 💕</p>
-      <div class="buttons">
-        <button class="btn-yes" id="btnYes">¡Sí! 💖</button>
-        <button class="btn-no" id="btnNo">No</button>
+  <div class="hud px" id="hud" aria-label="Estrellas encendidas"></div>
+
+  <div id="dialog" class="px hidden" role="status" aria-live="polite">
+    <div class="label" id="dlgLabel"></div>
+    <div id="dlgText"></div>
+    <div class="hint" id="dlgHint"></div>
+  </div>
+
+  <div id="invite" class="panel px hidden">
+    <span class="icon">✦</span>
+    <h2>¿Me dejas invitarte a una cita?</h2>
+    <p>Algo sencillo: un café, una caminata... o ver las estrellas de verdad.</p>
+    <div class="btns">
+      <button class="pbtn" id="btnYes">Sí <span class="g">✦</span></button>
+      <button class="pbtn alt" id="btnNo">Todavía no</button>
+    </div>
+  </div>
+
+  <div id="notYet" class="panel px hidden">
+    <span class="icon">✦</span>
+    <h2>Está bien, de verdad.</h2>
+    <p>Gracias por leer hasta aquí. Esta luz sigue siendo tuya, sin prisa.</p>
+    <div class="btns"><button class="pbtn alt" id="btnBack">Volver al cielo</button></div>
+  </div>
+
+  <div id="formPanel" class="panel px hidden">
+    <span class="icon">♥</span>
+    <h2>¡Yei! Elige cuándo</h2>
+    <form id="dateForm">
+      <label for="fecha">Fecha</label>
+      <input type="date" id="fecha" required />
+      <label for="hora">Hora</label>
+      <input type="time" id="hora" required />
+      <label for="lugar">Lugar (opcional)</label>
+      <input type="text" id="lugar" placeholder="Donde se vean las estrellas" />
+      <button type="submit" class="pbtn">Crear invitación</button>
+    </form>
+  </div>
+
+  <div id="card" class="panel px hidden">
+    <span class="icon">✦</span>
+    <h2>¡Es una cita!</h2>
+    <div class="detail">Fecha <b id="outFecha"></b></div>
+    <div class="detail">Hora <b id="outHora"></b></div>
+    <div class="detail" id="lugarBox">Lugar <b id="outLugar"></b></div>
+
+    <div id="shareSection">
+      <label class="share-label" for="shareLink">Comparte este link</label>
+      <div class="share-box">
+        <input type="text" id="shareLink" readonly />
+        <button class="pbtn" id="copyBtn" type="button">Copiar</button>
       </div>
-    </section>
-
-    <!-- ===== PASO 2: El formulario ===== -->
-    <section id="step-form" class="hidden">
-      <span class="emoji-big">🎉</span>
-      <h1>¡Yuju! 🥳</h1>
-      <p class="subtitle">Ahora elige cuándo nos vemos 👇</p>
-      <form id="dateForm">
-        <label for="fecha">📅 Fecha</label>
-        <input type="date" id="fecha" required />
-        <label for="hora">⏰ Hora</label>
-        <input type="time" id="hora" required />
-        <label for="lugar">📍 Lugar (opcional)</label>
-        <input type="text" id="lugar" placeholder="Ej. nuestro café favorito" />
-        <button type="submit" class="btn-full">Crear invitación ✨</button>
-      </form>
-    </section>
-
-    <!-- ===== PASO 3: La invitación ===== -->
-    <section id="step-invite" class="hidden">
-      <div class="invitation">
-        <span class="emoji-big">💌</span>
-        <h1 id="inviteTitle">¡Es una cita!</h1>
-        <p class="subtitle" id="inviteSubtitle">Aquí están los detalles 💕</p>
-
-        <div class="detail">📅 <strong id="outFecha"></strong></div>
-        <div class="detail">⏰ <strong id="outHora"></strong></div>
-        <div class="detail" id="lugarBox">📍 <strong id="outLugar"></strong></div>
-
-        <label for="shareLink" style="text-align:center; font-weight:600;">🔗 Comparte este link:</label>
-        <div class="share-box">
-          <input type="text" id="shareLink" readonly />
-          <button class="copy-btn" id="copyBtn">Copiar</button>
-        </div>
-
-        <div class="share-actions">
-          <a id="waLink" target="_blank" rel="noopener"><button class="btn-wa">Compartir por WhatsApp 💬</button></a>
-        </div>
-        <div class="share-actions">
-          <a href="?" ><button class="btn-secondary">Crear otra ↺</button></a>
-        </div>
+      <div class="stack">
+        <a id="waLink" target="_blank" rel="noopener"><button class="pbtn wa" type="button">Enviar por WhatsApp</button></a>
+        <a href="?"><button class="pbtn alt" type="button">Crear otra</button></a>
       </div>
-    </section>
+    </div>
+    <div class="stack hidden" id="receivedSection">
+      <a href="?"><button class="pbtn alt" type="button">Ver el cielo de nuevo</button></a>
+    </div>
   </div>
 
 <script>
-  // ---------- Frases para el botón "No" ----------
-  const noPhrases = [
-    "¿Por qué no? 🥺",
-    "¿Acaso no quieres? 😢",
-    "Piénsalo otra vez 😞",
-    "¿Segura? 💔",
-    "No seas malita 🥹",
-    "Mi corazón... 😭",
-    "Dame una oportunidad 😔",
-    "¿Ni un poquito? 🙏",
-    "Te vas a arrepentir 😿",
-    "Porfa porfa porfa 🥺",
-    "¿De verdad no? 😩",
-    "Estoy llorando 😢",
-    "Reconsidéralo 💧",
-    "¿Y si te invito un helado? 🍦",
-    "Última oportunidad 😰",
-    "No me hagas esto 😖",
-    "Mira esta carita 🥹",
-    "Vamos, di que sí 🙈",
-    "¿En serio me dirás que no? 😣",
-    "Te prometo que la pasaremos bien 🥲",
-    "Pero si hacemos linda pareja 😳",
-    "El botón del no no sirve 😜",
-    "Inténtalo de nuevo... con el Sí 😅",
-    "Voy a seguir preguntando 😌",
-    "¿Qué tal un café entonces? ☕",
-    "Te llevo flores, lo prometo 🌹",
-    "No te dejaré escapar tan fácil 🏃‍♀️",
-    "Un ratito nada más, ¿va? 🥺",
-    "Mi gato también te lo pide 🐱",
-    "Hasta las estrellas quieren que digas sí ✨",
-    "Le doy más a la izquierda... ¿sí ahora? 👀",
-    "Plis plis plis con cereza encima 🍒",
-    "¿Y si te escribo un poema? 📝",
-    "Cambia de opinión, anda 🙃",
-    "Ese botón está descompuesto, usa el otro 🔧",
-    "Te invito a las que quieras 🍿",
-    "Di que sí y te hago reír todo el día 😄",
-    "No aceptaré un no por respuesta 💪",
-    "¿Tantito? Aunque sea de prueba 🥹",
-    "Porfa 🥺",
-    "Pero si eres tú 💕",
-    "Anda, di que sí 🙏",
-    "Mi corazón depende de esto 💔"
-  ];
+/* ============ Datos ============ */
+// Posiciones aproximadas reales de la Osa Mayor (grados, proyectadas)
+const DIPPER = [
+  ["Alkaid", 0.0, 12.7, "Hay noches en las que uno deja de buscar estrellas."],
+  ["Mizar",  3.3,  7.0, "Hace un tiempo yo estaba así: cansado, con ganas de alejarme de todo y de todos."],
+  ["Alioth", 7.5,  6.0, "Y entonces llegaste tú. Sin hacer ruido, como aparece la primera estrella de la noche."],
+  ["Megrez",12.9,  5.0, "En muy poco tiempo me hiciste sentir especial. Me recordaste que todavía había luz."],
+  ["Phecda",15.9,  8.3, "No sé si lo sabes, pero eso fuiste para mí: una pequeña luz cuando todo estaba oscuro."],
+  ["Merak", 23.2,  5.6, "Quería contártelo aquí, bajo las estrellas que tanto te gustan."],
+  ["Dubhe", 23.0,  0.3, "Gracias por aparecer justo cuando más lo necesitaba."]
+];
+const FINAL = "La Osa Mayor. Tu constelación favorita. Desde que te conocí, también es un poco la mía.";
 
-  const sadEmojis = ["😢","😭","💔","🥺","😞","😔","😟","😿","🙁","☹️","😩","😫","🥹"];
+const SKY = ["#060920", "#0a0f2e", "#0f1642", "#151e55", "#1e2667", "#2a3076", "#3a3b80", "#4d4589", "#61508f"];
+const C = {
+  far: "#272b5f", farHi: "#3a3f7d", snow: "#6a6fa8",
+  near: "#161a3e", nearHi: "#232a5c",
+  tree: "#090c20", ground: "#0c1027", grass: "#18264a", grass2: "#22375e",
+  moon: "#f3edd2", moonShade: "#d3caa6", moonCrater: "#c4bb95", moonGlow: "#2e3a7e", moonGlow2: "#3c4a92",
+  gold: "#ffe9a8", gold2: "#ffc95a", white: "#ffffff"
+};
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+const FLAMES = [
+  ["...r...", "..ro...", "..oor..", ".royo..", ".oyyor.", "royyyo.", "oyywyor", "oywwwyo", "ryywyyr", ".rooor."],
+  ["....r..", "...or..", "..roo..", "..oyor.", ".royyo.", ".oyyyor", "royywyo", "oyywwyo", "ryywyyr", ".rooor."],
+  ["..r....", "..o....", "..or...", ".royo..", ".oyyo..", "royyyo.", "oyywyyo", "oywwwyo", "ryywyyr", ".rooor."],
+  ["...r...", "...o...", "..roo..", "..oyor.", ".roywo.", ".oyywyo", "royywyo", "oywwwyo", "ryywyyr", ".rooor."]
+];
+const FLAME_COL = { w: "#fff6c8", y: "#ffe27a", o: "#ff9a2e", r: "#d9452b" };
+// Osa Menor: misma proyección que la Osa Mayor, pero discreta
+const UMI = [
+  ["Polaris", 15.95, 0.0], ["Yildun", 12.18, 1.58], ["ε UMi", 7.74, 4.32], ["ζ UMi", 4.53, 8.97],
+  ["η UMi", 1.94, 8.73], ["Pherkad", 0.0, 14.3], ["Kochab", 3.18, 13.8]
+];
+const UMI_LINES = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]];
+const HEART = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."];
 
-  let noCount = 0;
-  const btnNo = document.getElementById("btnNo");
-  const btnYes = document.getElementById("btnYes");
-  const askEmoji = document.getElementById("askEmoji");
-  const askTitle = document.getElementById("askTitle");
+/* ============ Estado ============ */
+const cv = document.getElementById("sky");
+const ctx = cv.getContext("2d");
+let S, W, H, horizon, groundTop, bg, fg, moon, fire;
+let stars = [], dipper = [], fireflies = [], shooting = [], particles = [], hearts = [];
+let umi = [], hoverUmi = -1, flareUntil = 0;
+let lit = 0, lines = [], phase = "intro", awaiting = false, celebrateAt = -1;
+let pointer = { x: -99, y: -99 }, hoverStar = -1, now = 0, nextShoot = 3;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+let seed = 7;
+function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+function px(g, x, y, c) { g.fillStyle = c; g.fillRect(x | 0, y | 0, 1, 1); }
+function hex(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
 
-  function moveNoButton() {
-    btnNo.classList.add("runaway");
-    const w = btnNo.offsetWidth;
-    const h = btnNo.offsetHeight;
-    const maxLeft = window.innerWidth - w - 20;
-    const maxTop = window.innerHeight - h - 20;
-    const left = Math.max(20, Math.random() * maxLeft);
-    const top = Math.max(20, Math.random() * maxTop);
-    btnNo.style.left = left + "px";
-    btnNo.style.top = top + "px";
+/* ============ Construcción del paisaje ============ */
+function layout() {
+  S = innerWidth < 640 ? 3 : 4;
+  W = Math.ceil(innerWidth / S); H = Math.ceil(innerHeight / S);
+  cv.width = W; cv.height = H;
+  cv.style.width = W * S + "px"; cv.style.height = H * S + "px";
+  ctx.imageSmoothingEnabled = false;
+
+  horizon = Math.round(H * 0.64);
+  groundTop = H - Math.max(12, Math.round(H * 0.1));
+  // en móvil el diálogo tapa la parte baja: subimos la orilla para que la fogata se vea
+  if (W < 200) groundTop = Math.min(groundTop, Math.round((innerHeight - 180) / S) - 14);
+  const mtnTop = horizon - Math.round(H * 0.2);
+  const y0 = Math.round(H * 0.11);
+  let k = Math.min(W * (W < 200 ? 0.78 : 0.62), 165) / 23.5;
+  k = Math.min(k, (mtnTop - 8 - y0) / 12.7);
+  const x0 = Math.round(W / 2 - (23.5 * k) / 2 + (W < 200 ? 0 : W * 0.04));
+  dipper = DIPPER.map((d, i) => ({ name: d[0], x: Math.round(x0 + d[1] * k), y: Math.round(y0 + d[2] * k), text: d[3], i, shake: -9 }));
+  const right = x0 + 23.5 * k;
+  let us = k * 0.5, ux, uy;
+  if (W - right - 14 >= 16 * us) { ux = right + 10; uy = y0 + 4; }
+  else { uy = Math.max(dipper[4].y, dipper[5].y) + 10; us = Math.min(us, (mtnTop - 6 - uy) / 14.3); ux = W - 8 - 16 * us; }
+  umi = UMI.map((d, i) => ({ name: d[0], x: Math.round(ux + d[1] * us), y: Math.round(uy + d[2] * us), i, ph: i * 1.3, shake: -9 }));
+  moon = { x: Math.round(Math.max(14, W * 0.13)), y: Math.round(Math.max(14, H * 0.1)), r: W < 200 ? 5 : 7 };
+  fire = { x: Math.round(W * 0.16), y: Math.round(groundTop + Math.min(12, (H - groundTop) * 0.55)) };
+
+  seed = 7;
+  buildBg();
+  buildFg();
+  buildStars();
+  buildFireflies();
+}
+
+function buildBg() {
+  bg = document.createElement("canvas"); bg.width = W; bg.height = horizon;
+  const g = bg.getContext("2d");
+  // Cielo con degradado tramado (dithering Bayer)
+  const img = g.createImageData(W, horizon);
+  const rgb = SKY.map(hex);
+  for (let y = 0; y < horizon; y++) {
+    const t = (y / (horizon - 1)) * (SKY.length - 1);
+    const lo = Math.floor(t), f = t - lo;
+    for (let x = 0; x < W; x++) {
+      const th = (BAYER[y & 3][x & 3] + 0.5) / 16;
+      const c = rgb[Math.min(SKY.length - 1, f > th ? lo + 1 : lo)];
+      const i = (y * W + x) * 4;
+      img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+
+  // Halo de la luna
+  const R = moon.r;
+  for (let y = moon.y - R - 9; y <= moon.y + R + 9; y++)
+    for (let x = moon.x - R - 9; x <= moon.x + R + 9; x++) {
+      const d = Math.hypot(x - moon.x, y - moon.y);
+      if (d <= R || d > R + 9) continue;
+      const k = 1 - (d - R) / 9;
+      const th = BAYER[((y % 4) + 4) % 4][((x % 4) + 4) % 4] / 16;
+      if (th < k * 0.55) px(g, x, y, k > 0.6 ? C.moonGlow2 : C.moonGlow);
+    }
+  // Luna llena con cráteres
+  for (let y = -R; y <= R; y++)
+    for (let x = -R; x <= R; x++) {
+      if (x * x + y * y > R * R + R * 0.6) continue;
+      px(g, moon.x + x, moon.y + y, x > R * 0.35 && (x + y) > R * 0.2 ? C.moonShade : C.moon);
+    }
+  [[-2, -2], [1, 1], [2, -3], [-3, 2], [0, 3]].forEach(([a, b]) => { if (Math.abs(a) < R && Math.abs(b) < R) px(g, moon.x + a, moon.y + b, C.moonCrater); });
+
+  // Montañas: lejanas y cercanas
+  const ridge = (base, amp, f1, f2, ph) => {
+    const arr = [];
+    for (let x = 0; x < W; x++) {
+      const h = base + amp * (0.55 * Math.sin(x * f1 + ph) + 0.3 * Math.sin(x * f2 + ph * 2.3) + 0.15 * Math.sin(x * f2 * 2.7 + ph));
+      arr.push(Math.round(horizon - h));
+    }
+    return arr;
+  };
+  const far = ridge(H * 0.13, H * 0.07, 0.035, 0.09, rnd() * 6);
+  const near = ridge(H * 0.06, H * 0.045, 0.05, 0.13, rnd() * 6);
+  const peakLine = Math.min(...far) + 3;
+  for (let x = 0; x < W; x++) {
+    g.fillStyle = C.far; g.fillRect(x, far[x], 1, horizon - far[x]);
+    if (x < W - 1 && far[x + 1] < far[x]) { px(g, x, far[x], C.farHi); px(g, x, far[x] + 1, C.farHi); }
+    if (far[x] <= peakLine) { px(g, x, far[x], C.snow); if (BAYER[x & 3][1] < 8) px(g, x, far[x] + 1, C.snow); }
+  }
+  for (let x = 0; x < W; x++) {
+    g.fillStyle = C.near; g.fillRect(x, near[x], 1, horizon - near[x]);
+    if (x < W - 1 && near[x + 1] < near[x]) px(g, x, near[x], C.nearHi);
   }
 
-  function teaseOnNo() {
-    noCount++;
-    moveNoButton();
-    btnNo.textContent = pick(noPhrases);
-    askEmoji.textContent = pick(sadEmojis);
-    // el botón Sí crece un poquito para tentar
-    const scale = Math.min(1 + noCount * 0.08, 2.2);
-    btnYes.style.transform = "scale(" + scale + ")";
+  // Pinos en las orillas
+  const pine = (x, h) => {
+    const tiers = 3, base = horizon + 1;
+    g.fillStyle = C.tree;
+    for (let r = 0; r < h; r++) {
+      const tl = h / tiers, ti = Math.floor(r / tl), inT = (r % tl) / tl;
+      const w = Math.round(((ti + inT * 1.6) / (tiers + 0.6)) * h * 0.34);
+      g.fillRect(x - w, base - h + r, w * 2 + 1, 1);
+    }
+  };
+  const tH = Math.max(10, H * 0.07);
+  for (let x = -2; x < W * 0.3; x += 3 + Math.floor(rnd() * 4)) pine(x, Math.round(tH * (0.8 + rnd() * 1.2) * (1.2 - x / W)));
+  for (let x = W + 2; x > W * 0.74; x -= 3 + Math.floor(rnd() * 4)) pine(x, Math.round(tH * (0.8 + rnd() * 1.2) * (0.2 + x / W)));
+}
+
+function buildFg() {
+  fg = document.createElement("canvas"); fg.width = W; fg.height = H - groundTop + 4;
+  const g = fg.getContext("2d");
+  g.fillStyle = C.ground; g.fillRect(0, 4, W, fg.height);
+  for (let x = 0; x < W; x++) {
+    const h = 1 + Math.floor(rnd() * 3);
+    g.fillStyle = rnd() < 0.5 ? C.grass : C.grass2;
+    g.fillRect(x, 4 - h + 1, 1, h + 1);
+    if (rnd() < 0.05) px(g, x, 4 - h - 1, rnd() < 0.5 ? "#ff8fb1" : "#e9e6ff"); // florecitas
   }
+  for (let i = 0; i < W / 3; i++) px(g, rnd() * W, 6 + rnd() * (fg.height - 6), C.grass);
+}
 
-  // El botón huye al pasar el mouse y también al intentar tocarlo (móvil)
-  btnNo.addEventListener("mouseover", teaseOnNo);
-  btnNo.addEventListener("click", teaseOnNo);
-  btnNo.addEventListener("touchstart", function (e) { e.preventDefault(); teaseOnNo(); }, { passive: false });
-
-  // ---------- Botón "Sí" ----------
-  btnYes.addEventListener("click", function () {
-    launchHearts(30);
-    showStep("step-form");
-  });
-
-  // ---------- Navegación entre pasos ----------
-  function showStep(id) {
-    ["step-ask", "step-form", "step-invite"].forEach(function (s) {
-      document.getElementById(s).classList.toggle("hidden", s !== id);
-    });
+function buildStars() {
+  stars = [];
+  const n = Math.round((W * horizon) / 150);
+  for (let i = 0; i < n; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(Math.pow(rnd(), 1.5) * (horizon - H * 0.12));
+    if (Math.hypot(x - moon.x, y - moon.y) < moon.r + 10) continue;
+    if (dipper.some(d => Math.hypot(x - d.x, y - d.y) < 5) || umi.some(d => Math.hypot(x - d.x, y - d.y) < 4)) continue;
+    stars.push({ x, y, ph: rnd() * 7, sp: 0.6 + rnd() * 2.2, big: rnd() < 0.07 });
   }
+}
 
-  // ---------- Formulario ----------
-  document.getElementById("dateForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-    const fecha = document.getElementById("fecha").value;
-    const hora = document.getElementById("hora").value;
-    const lugar = document.getElementById("lugar").value.trim();
-
-    const params = new URLSearchParams({ fecha: fecha, hora: hora });
-    if (lugar) params.set("lugar", lugar);
-
-    const url = location.origin + location.pathname + "?" + params.toString();
-    renderInvitation(fecha, hora, lugar, url);
-    showStep("step-invite");
-    launchHearts(40);
-  });
-
-  // ---------- Render de la invitación ----------
-  function formatFecha(fechaStr) {
-    if (!fechaStr) return "";
-    const d = new Date(fechaStr + "T00:00:00");
-    return d.toLocaleDateString("es-MX", {
-      weekday: "long", year: "numeric", month: "long", day: "numeric"
-    });
+function buildFireflies() {
+  fireflies = [];
+  const n = Math.round(Math.min(48, Math.max(26, W / 7)));
+  for (let i = 0; i < n; i++) {
+    const z = rnd();
+    let bx, by;
+    if (z < 0.55) { bx = rnd() < 0.5 ? rnd() * W * 0.34 : W * 0.66 + rnd() * W * 0.34; by = horizon - H * 0.13 + rnd() * H * 0.15; } // entre los pinos
+    else if (z < 0.8) { bx = rnd() * W; by = horizon + 2 + rnd() * Math.max(2, groundTop - horizon - 4); } // sobre el lago
+    else { bx = fire.x - 30 + rnd() * 70; by = groundTop - 10 + rnd() * Math.max(6, H - groundTop + 4); } // cerca de la fogata
+    fireflies.push({ bx, by, ph: rnd() * 7, a: 0.3 + rnd() * 0.7, b: 0.25 + rnd() * 0.6, amp: 3 + rnd() * 7, bl: 1 + rnd() * 1.6 });
   }
+}
 
-  function formatHora(horaStr) {
-    if (!horaStr) return "";
-    const [h, m] = horaStr.split(":");
-    const d = new Date();
-    d.setHours(+h, +m);
-    return d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", hour12: true });
+/* ============ Utilidades de dibujo ============ */
+function linePts(a, b) {
+  const pts = []; let x0 = a.x, y0 = a.y; const x1 = b.x, y1 = b.y;
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy;
+  while (true) {
+    if (Math.hypot(x0 - a.x, y0 - a.y) > 2.5 && Math.hypot(x0 - b.x, y0 - b.y) > 2.5) pts.push([x0, y0]);
+    if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x0 += sx; }
+    if (e2 <= dx) { err += dx; y0 += sy; }
   }
+  return pts;
+}
 
-  function renderInvitation(fecha, hora, lugar, url) {
-    document.getElementById("outFecha").textContent = formatFecha(fecha);
-    document.getElementById("outHora").textContent = formatHora(hora);
+function burst(x, y, n, cols, speed) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random() * 0.3, v = (speed || 30) * (0.5 + Math.random());
+    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: 0.5 + Math.random() * 0.6, col: cols[i % cols.length], g: 0 });
+  }
+}
 
-    const lugarBox = document.getElementById("lugarBox");
-    if (lugar) {
-      document.getElementById("outLugar").textContent = lugar;
-      lugarBox.classList.remove("hidden");
+function floater(text, cx, cy) {
+  const el = document.createElement("div");
+  el.className = "floater"; el.textContent = text;
+  el.style.left = cx + "px"; el.style.top = cy - 20 + "px";
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+}
+
+/* ============ Render ============ */
+function drawStar(d, t) {
+  const isNext = d.i === lit && awaiting && phase !== "complete";
+  const on = d.i < lit;
+  const shake = t - d.shake < 0.4 ? Math.round(Math.sin((t - d.shake) * 60)) : 0;
+  const x = d.x + shake, y = d.y;
+  const pulse = 0.5 + 0.5 * Math.sin(t * (on ? 2 : 4) + d.i);
+  const hov = hoverStar === d.i ? 1 : 0;
+  const glow = phase === "complete" ? 1 : 0;
+
+  if (on) {
+    const arm = 1 + Math.round(pulse * 1.4) + hov + glow;
+    for (let k = 1; k <= arm; k++) {
+      const c = k === arm ? C.gold2 : C.gold;
+      px(ctx, x + k, y, c); px(ctx, x - k, y, c); px(ctx, x, y + k, c); px(ctx, x, y - k, c);
+    }
+    if (pulse > 0.6 || glow) { px(ctx, x + 1, y + 1, C.gold2); px(ctx, x - 1, y - 1, C.gold2); px(ctx, x + 1, y - 1, C.gold2); px(ctx, x - 1, y + 1, C.gold2); }
+    px(ctx, x, y, C.white);
+  } else if (isNext) {
+    const arm = 1 + Math.round(pulse) + hov;
+    for (let k = 1; k <= arm; k++) { px(ctx, x + k, y, C.gold2); px(ctx, x - k, y, C.gold2); px(ctx, x, y + k, C.gold2); px(ctx, x, y - k, C.gold2); }
+    px(ctx, x, y, C.gold);
+    // flechita guía que parpadea
+    if (Math.floor(t * 2.5) % 2 === 0) {
+      const ay = y - 6 - Math.round(pulse);
+      px(ctx, x - 1, ay, C.gold); px(ctx, x, ay, C.gold); px(ctx, x + 1, ay, C.gold); px(ctx, x, ay + 1, C.gold);
+    }
+  } else {
+    const c = pulse > 0.5 ? "#c9c6f0" : "#9a96d0", arm = hov ? "#8a86c8" : "#44427f";
+    px(ctx, x + 1, y, arm); px(ctx, x - 1, y, arm); px(ctx, x, y + 1, arm); px(ctx, x, y - 1, arm);
+    px(ctx, x, y, c);
+  }
+}
+
+function stone(x, y, lit) {
+  ctx.fillStyle = "#3d4262"; ctx.fillRect(x, y, 3, 2);
+  px(ctx, x, y, "#6a7094"); px(ctx, x + 1, y, lit ? "#b07a58" : "#6a7094");
+}
+function logEnd(x, y) {
+  px(ctx, x + 1, y, "#8a5a32"); px(ctx, x, y + 1, "#8a5a32"); px(ctx, x + 2, y + 1, "#6b4528"); px(ctx, x + 1, y + 2, "#6b4528");
+  px(ctx, x + 1, y + 1, "#e0a868");
+}
+function drawFire(t) {
+  const flare = now < flareUntil ? 1 : 0;
+  const f = reduce ? 0 : Math.floor(t * 9) % 4;
+  const flick = reduce ? 0 : Math.sin(t * 13) * 1.2 + Math.sin(t * 7.3) * 0.8;
+  const fx = fire.x, fy = fire.y;
+
+  // luz cálida sobre el suelo
+  const R = 22 + flick + flare * 8;
+  for (let y = Math.max(groundTop + 1, Math.floor(fy - R)); y < Math.min(H, fy + R); y++)
+    for (let x = Math.max(0, Math.floor(fx - R * 1.8)); x < Math.min(W, fx + R * 1.8); x++) {
+      const d = Math.hypot((x - fx) / 1.8, y - fy); if (d > R) continue;
+      const k = 1 - d / R, th = BAYER[y & 3][x & 3] / 16;
+      if (th < k * 0.9) px(ctx, x, y, k > 0.7 ? "#5a3530" : k > 0.4 ? "#3a2836" : "#241f3a");
+    }
+  // reflejo cálido tenue en la orilla del lago (tramado)
+  for (let y = groundTop - 6; y < groundTop; y++)
+    for (let x = fx - 14; x <= fx + 14; x++) {
+      const k = (1 - Math.abs(x - fx) / 14) * (1 - (groundTop - y) / 7);
+      if (BAYER[y & 3][x & 3] / 16 < k * (0.45 + flick * 0.05)) px(ctx, x + Math.round(Math.sin(t * 2 + y)), y, "#7a4a40");
+    }
+
+  // leña apilada a un lado
+  logEnd(fx + 12, fy - 1); logEnd(fx + 15, fy - 1); logEnd(fx + 13 + 1, fy - 3);
+
+  // piedras de atrás
+  const ring = [];
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; ring.push([Math.round(fx + Math.cos(a) * 8) - 1, Math.round(fy + 1 + Math.sin(a) * 3), Math.sin(a)]); }
+  ring.filter(r => r[2] < 0).forEach(r => stone(r[0], r[1], true));
+
+  // troncos cruzados
+  const log = (x0, y0, x1, y1) => linePts({ x: x0, y: y0 }, { x: x1, y: y1 }).forEach(([x, y]) => { px(ctx, x, y, "#8a5a32"); px(ctx, x, y + 1, "#4e321f"); });
+  log(fx - 8, fy + 1, fx + 6, fy - 2); log(fx + 8, fy + 1, fx - 6, fy - 2);
+  px(ctx, fx - 6, fy + 1, "#c08850"); px(ctx, fx + 6, fy + 1, "#c08850");
+  // brasas
+  for (let i = 0; i < 6; i++) if (Math.sin(t * (5 + i) + i * 2) > 0.2) px(ctx, fx - 3 + ((i * 5) % 7), fy - 1 + (i % 2), i % 2 ? "#ff6a2a" : "#ffb347");
+
+  // llama
+  FLAMES[f].forEach((row, r) => [...row].forEach((ch, c) => { if (ch !== ".") px(ctx, fx - 3 + c, fy - 11 + r, FLAME_COL[ch]); }));
+  if (flare || (!reduce && Math.sin(t * 17) > 0.7)) { px(ctx, fx + (f % 3) - 1, fy - 12, "#ff9a2e"); if (flare) { px(ctx, fx, fy - 13, "#ffe27a"); px(ctx, fx - 1, fy - 14, "#d9452b"); } }
+
+  // piedras del frente
+  ring.filter(r => r[2] >= 0).forEach(r => stone(r[0], r[1], r[2] < 0.9));
+
+  if (!reduce) {
+    if (Math.random() < 0.09 + flare * 0.4) particles.push({ x: fx + (Math.random() * 3 - 1), y: fy - 11, vx: Math.random() * 8 - 4, vy: -14 - Math.random() * 12, life: 0, max: 0.9, col: Math.random() < 0.5 ? "#ffb347" : "#ffe27a" });
+    if (Math.random() < 0.05) particles.push({ x: fx + Math.random() * 2 - 1, y: fy - 13, vx: 2 + Math.random() * 3, vy: -5 - Math.random() * 3, life: 0, max: 3.2, col: "#3b4066", sz: 2, nod: true });
+  }
+}
+
+function drawUmi(t) {
+  const done = phase === "complete" || phase === "after";
+  ctx.globalAlpha = done ? 0.34 : 0.17; ctx.fillStyle = "#9aa0d6";
+  UMI_LINES.forEach(([a, b]) => linePts(umi[a], umi[b]).forEach(([x, y], i) => { if (i % 2 === 0) ctx.fillRect(x, y, 1, 1); }));
+  ctx.globalAlpha = 1;
+  umi.forEach(st => {
+    const b = 0.5 + 0.5 * Math.sin(t * 1.3 + st.ph);
+    const shake = t - st.shake < 0.4 ? Math.round(Math.sin((t - st.shake) * 60)) : 0;
+    const x = st.x + shake, y = st.y;
+    if (st.i === 0) {
+      const arm = hoverUmi === 0 ? "#8b95d6" : "#4f5799";
+      px(ctx, x + 1, y, arm); px(ctx, x - 1, y, arm); px(ctx, x, y + 1, arm); px(ctx, x, y - 1, arm);
+      px(ctx, x, y, b > 0.5 ? "#eef3ff" : "#c9d3ff");
     } else {
-      lugarBox.classList.add("hidden");
-    }
-
-    const shareInput = document.getElementById("shareLink");
-    shareInput.value = url;
-
-    const msg = "💌 ¡Tenemos una cita! " +
-      formatFecha(fecha) + " a las " + formatHora(hora) +
-      (lugar ? " en " + lugar : "") + " 💕 " + url;
-    document.getElementById("waLink").href = "https://wa.me/?text=" + encodeURIComponent(msg);
-  }
-
-  // ---------- Copiar link ----------
-  document.getElementById("copyBtn").addEventListener("click", function () {
-    const input = document.getElementById("shareLink");
-    input.select();
-    const btn = document.getElementById("copyBtn");
-    const done = function () { btn.textContent = "¡Copiado! ✓"; setTimeout(function () { btn.textContent = "Copiar"; }, 1800); };
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(input.value).then(done).catch(function () { document.execCommand("copy"); done(); });
-    } else {
-      document.execCommand("copy");
-      done();
+      px(ctx, x, y, hoverUmi === st.i ? "#d8d5f5" : b > 0.6 ? "#aaa6dc" : "#7f7abb");
     }
   });
+}
 
-  // ---------- Corazones flotantes ----------
-  function launchHearts(n) {
-    const container = document.getElementById("hearts");
-    const emojis = ["💖","💕","💗","💓","❤️","💞","💘"];
-    for (let i = 0; i < n; i++) {
-      const s = document.createElement("span");
-      s.textContent = pick(emojis);
-      s.style.left = Math.random() * 100 + "vw";
-      s.style.animationDuration = (2 + Math.random() * 3) + "s";
-      s.style.fontSize = (1 + Math.random() * 1.5) + "rem";
-      container.appendChild(s);
-      setTimeout(function () { s.remove(); }, 5000);
-    }
+function frame(ms) {
+  const t = ms / 1000, dt = Math.min(0.05, t - now); now = t;
+
+  ctx.drawImage(bg, 0, 0);
+  const brighten = phase === "complete" || phase === "after" ? Math.min(1, (t - celebrateAt) / 2) : 0;
+
+  // estrellas de fondo
+  for (const s of stars) {
+    const b = reduce ? 0.6 : 0.5 + 0.5 * Math.sin(t * s.sp + s.ph);
+    const bb = Math.min(1, b + brighten * 0.25);
+    const c = bb > 0.86 ? C.white : bb > 0.5 ? "#c9d3ff" : "#5f68ac";
+    px(ctx, s.x, s.y, c);
+    if (s.big && bb > 0.7) { px(ctx, s.x + 1, s.y, "#8b95d6"); px(ctx, s.x - 1, s.y, "#8b95d6"); px(ctx, s.x, s.y + 1, "#8b95d6"); px(ctx, s.x, s.y - 1, "#8b95d6"); }
   }
 
-  // ---------- Fondo permanente: corazones en paralaje ----------
-  (function buildBackground() {
-    const container = document.getElementById("bgHearts");
-    const emojis = ["💖","💕","💗","💓","❤️","💞","💘","💝","🩷","💜"];
-    const layers = [
-      { cls: "layer-back",  count: 22, min: 16, max: 26 }, // lentos y chicos (atrás)
-      { cls: "layer-mid",   count: 16, min: 11, max: 18 }, // velocidad media
-      { cls: "layer-front", count: 10, min: 7,  max: 12 }  // rápidos y grandes (frente)
-    ];
+  drawUmi(t);
 
-    layers.forEach(function (layer) {
-      for (let i = 0; i < layer.count; i++) {
-        const s = document.createElement("span");
-        s.className = layer.cls;
-        s.textContent = pick(emojis);
-        s.style.left = Math.random() * 100 + "vw";
-        const dur = layer.min + Math.random() * (layer.max - layer.min);
-        s.style.animationDuration = dur + "s";
-        s.style.animationDelay = -(Math.random() * dur) + "s"; // arranque escalonado
-        s.style.setProperty("--sway", (Math.random() * 80 - 40) + "px");
-        container.appendChild(s);
-      }
-    });
-  })();
+  // líneas de la constelación
+  for (const l of lines) {
+    const pts = linePts(dipper[l.a], dipper[l.b]);
+    const p = Math.min(1, (t - l.start) / 0.7);
+    const n = Math.floor(pts.length * p);
+    const alpha = phase === "complete" || phase === "after" ? 0.75 + 0.25 * Math.sin(t * 3) : 0.55 + 0.2 * Math.sin(t * 2);
+    ctx.globalAlpha = alpha;
+    for (let i = 0; i < n; i++) px(ctx, pts[i][0], pts[i][1], C.gold);
+    ctx.globalAlpha = 1;
+    if (p < 1 && n > 0) px(ctx, pts[n - 1][0], pts[n - 1][1], C.white); // chispa que viaja
+  }
+  dipper.forEach(d => drawStar(d, t));
 
-  // ---------- Si llega con query params: mostrar la invitación recibida ----------
-  (function loadFromQuery() {
-    const params = new URLSearchParams(location.search);
-    const fecha = params.get("fecha");
-    const hora = params.get("hora");
-    if (fecha && hora) {
-      const lugar = params.get("lugar") || "";
-      document.getElementById("inviteTitle").textContent = "¡Es una cita! 💌";
-      document.getElementById("inviteSubtitle").textContent = "Aquí están los detalles 💕";
-      renderInvitation(fecha, hora, lugar, location.href);
-      showStep("step-invite");
-      launchHearts(40);
-    }
-  })();
+  // estrellas fugaces
+  nextShoot -= dt;
+  if (nextShoot <= 0 && !reduce) { spawnShoot(); nextShoot = phase === "complete" ? 1.2 : 6 + Math.random() * 6; }
+  shooting = shooting.filter(s => s.life < s.max);
+  for (const s of shooting) {
+    s.life += dt; s.x += s.vx * dt; s.y += s.vy * dt;
+    s.trail.unshift([s.x, s.y]); s.trail.length = Math.min(s.trail.length, 10);
+    s.trail.forEach(([x, y], i) => px(ctx, x, y, i === 0 ? C.white : i < 4 ? "#c9d3ff" : "#5f68ac"));
+  }
+
+  // lago con reflejo ondulado
+  const lakeH = groundTop - horizon;
+  for (let j = 0; j < lakeH; j++) {
+    const src = horizon - 1 - j;
+    if (src < 0) break;
+    const off = reduce ? 0 : Math.round(Math.sin(t * 1.6 + j * 0.8) * (0.6 + (j / lakeH) * 1.6));
+    ctx.drawImage(cv, 0, src, W, 1, off, horizon + j, W, 1);
+  }
+  ctx.fillStyle = "rgba(6,10,36,0.5)"; ctx.fillRect(0, horizon, W, lakeH);
+  ctx.fillStyle = C.tree; ctx.fillRect(0, horizon, W, 1);
+  // destellos del lago bajo la luna
+  for (let j = 3; j < lakeH; j += 3) {
+    if ((j + Math.floor(t * 3)) % 4 !== 0) continue;
+    const w = 2 + ((j * 7) % 5), cx = moon.x + Math.round(Math.sin(t + j) * 2);
+    ctx.fillStyle = "#7f88c8"; ctx.fillRect(cx - (w >> 1), horizon + j, w, 1);
+  }
+
+  // suelo + fogata
+  ctx.drawImage(fg, 0, groundTop - 4);
+  drawFire(t);
+
+  // luciérnagas (se acercan al cursor y se reflejan en el lago)
+  for (const f of fireflies) {
+    const dx = pointer.x - f.bx, dy = pointer.y - f.by, near = Math.hypot(dx, dy) < 28;
+    if (near) { f.bx += dx * 0.015; f.by += dy * 0.015; }
+    const x = Math.round(f.bx + Math.sin(t * f.a + f.ph) * f.amp), y = Math.round(f.by + Math.cos(t * f.b + f.ph) * f.amp * 0.6);
+    const glow = Math.sin(t * f.bl + f.ph * 3);
+    if (!near && glow < 0.1) continue;
+    px(ctx, x, y, "#e2ff9a");
+    if (near || glow > 0.75) { px(ctx, x + 1, y, "#5d7a35"); px(ctx, x - 1, y, "#5d7a35"); px(ctx, x, y + 1, "#5d7a35"); px(ctx, x, y - 1, "#5d7a35"); }
+    if (y < horizon && 2 * horizon - y < groundTop) px(ctx, x, 2 * horizon - y, "#6f8a45");
+  }
+
+  // partículas
+  particles = particles.filter(p => p.life < p.max);
+  for (const p of particles) {
+    p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (!p.nod) { p.vx *= 0.96; p.vy *= 0.96; }
+    if (p.nod) { ctx.globalAlpha = 0.7 * (1 - p.life / p.max); ctx.fillStyle = p.col; ctx.fillRect(p.x | 0, p.y | 0, p.sz, p.sz); ctx.globalAlpha = 1; }
+    else if (p.life / p.max < 0.8 || Math.floor(t * 20) % 2) px(ctx, p.x, p.y, p.col);
+  }
+  // corazones pixel
+  hearts = hearts.filter(h => h.life < h.max);
+  for (const h of hearts) {
+    h.life += dt; h.y -= h.v * dt; h.x += Math.sin(t * 3 + h.ph) * 0.3;
+    HEART.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === "X") px(ctx, h.x + c, h.y + r, r < 2 && c === 1 ? "#ffd1df" : h.col); }));
+  }
+
+  // celebración: el cielo se aclara un poco
+  if (brighten > 0) { ctx.fillStyle = `rgba(120,110,200,${0.06 * brighten})`; ctx.fillRect(0, 0, W, horizon); }
+
+  requestAnimationFrame(frame);
+}
+
+function spawnShoot() {
+  shooting.push({ x: W * (0.35 + Math.random() * 0.65), y: Math.random() * H * 0.25, vx: -(70 + Math.random() * 40), vy: 30 + Math.random() * 20, life: 0, max: 1.1, trail: [] });
+}
+
+/* ============ Diálogo tipo RPG ============ */
+const glyph = s => s.replace(/✦/g, '<span class="g">✦</span>');
+const dlg = document.getElementById("dialog"), dlgText = document.getElementById("dlgText");
+const dlgLabel = document.getElementById("dlgLabel"), dlgHint = document.getElementById("dlgHint");
+let typing = null, onDialogClick = null;
+
+function say(label, text, { hint = "▼", instant = false, onTyped, onClick } = {}) {
+  dlg.classList.remove("hidden", "show"); void dlg.offsetWidth; dlg.classList.add("show");
+  dlgLabel.innerHTML = glyph(label); dlgHint.innerHTML = ""; onDialogClick = null;
+  clearInterval(typing);
+  const finish = () => { clearInterval(typing); typing = null; dlgText.textContent = text; dlgHint.innerHTML = glyph(hint); onDialogClick = onClick || null; onTyped && onTyped(); };
+  if (instant || reduce) return finish();
+  let i = 0; dlgText.textContent = "";
+  typing = setInterval(() => { dlgText.textContent = text.slice(0, ++i); if (i >= text.length) finish(); }, 32);
+  typing.finish = finish;
+  dlg.finish = finish;
+}
+dlg.addEventListener("click", () => {
+  if (typing) return dlg.finish();
+  if (onDialogClick) onDialogClick();
+});
+
+/* ============ Flujo ============ */
+const hud = document.getElementById("hud");
+function renderHud(pop) {
+  hud.innerHTML = DIPPER.map((_, i) => `<span class="s ${i < lit ? "on" : ""} ${pop && i === lit - 1 ? "pop" : ""}">✦</span>`).join("");
+}
+
+function lightStar(t) {
+  const d = dipper[lit];
+  awaiting = false;
+  if (lit > 0) lines.push({ a: lit - 1, b: lit, start: t });
+  lit++;
+  burst(d.x, d.y, 14, [C.gold, C.gold2, C.white], 34);
+  renderHud(true);
+  const last = lit === DIPPER.length;
+  say(`✦ ${d.name}  ·  ${lit}/7`, d.text, {
+    hint: last ? "" : "toca la siguiente ✦",
+    onTyped: () => { if (last) setTimeout(complete, 1400); else awaiting = true; }
+  });
+}
+
+function complete() {
+  phase = "complete"; celebrateAt = now;
+  lines.push({ a: 6, b: 3, start: now }); // cierra el cuenco de la osa
+  dipper.forEach((d, i) => setTimeout(() => burst(d.x, d.y, 10, [C.gold, C.white], 26), i * 120));
+  for (let i = 0; i < 4; i++) setTimeout(spawnShoot, i * 350);
+  say("✦ Osa Mayor", FINAL, { onClick: showInvite });
+}
+
+const panels = ["invite", "notYet", "formPanel", "card"];
+function showPanel(id) {
+  panels.forEach(p => {
+    const el = document.getElementById(p);
+    el.classList.toggle("hidden", p !== id);
+    if (p === id) { el.classList.remove("show"); void el.offsetWidth; el.classList.add("show"); }
+  });
+  if (id) dlg.classList.add("hidden");
+}
+function showInvite() { phase = "after"; showPanel("invite"); }
+
+function heartRain(n) {
+  for (let i = 0; i < n; i++)
+    hearts.push({ x: Math.random() * W, y: H + Math.random() * 30, v: 20 + Math.random() * 25, life: 0, max: 5, ph: Math.random() * 7, col: ["#ff5d8f", "#ff8fb1", "#ffc95a"][i % 3] });
+}
+
+document.getElementById("btnYes").onclick = () => { heartRain(18); showPanel("formPanel"); };
+document.getElementById("btnNo").onclick = () => showPanel("notYet");
+document.getElementById("btnBack").onclick = () => {
+  showPanel(null);
+  say("✦", "Aquí va a seguir el cielo. Cuando quieras, la invitación sigue en pie.", { hint: "ver invitación ▼", onClick: showInvite });
+};
+/* ============ Invitación: render, link y compartir ============ */
+function formatFecha(f) {
+  const d = new Date(f + "T00:00:00");
+  return isNaN(d) ? f : d.toLocaleDateString("es-GT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+function formatHora(h) {
+  const [hh, mm] = h.split(":"); const d = new Date(); d.setHours(+hh, +mm || 0);
+  return isNaN(d) ? h : d.toLocaleTimeString("es-GT", { hour: "numeric", minute: "2-digit", hour12: true });
+}
+function renderInvitation(f, h, l, url, received) {
+  document.getElementById("outFecha").textContent = formatFecha(f);
+  document.getElementById("outHora").textContent = formatHora(h);
+  document.getElementById("outLugar").textContent = l;
+  document.getElementById("lugarBox").classList.toggle("hidden", !l);
+  document.getElementById("shareSection").classList.toggle("hidden", !!received);
+  document.getElementById("receivedSection").classList.toggle("hidden", !received);
+  document.getElementById("shareLink").value = url;
+  const msg = "✦ ¡Tenemos una cita! " + formatFecha(f) + " a las " + formatHora(h) + (l ? " en " + l : "") + " ✦ " + url;
+  document.getElementById("waLink").href = "https://wa.me/?text=" + encodeURIComponent(msg);
+}
+
+document.getElementById("dateForm").onsubmit = e => {
+  e.preventDefault();
+  const f = document.getElementById("fecha").value, h = document.getElementById("hora").value, l = document.getElementById("lugar").value.trim();
+  const params = new URLSearchParams({ fecha: f, hora: h });
+  if (l) params.set("lugar", l);
+  renderInvitation(f, h, l, location.origin + location.pathname + "?" + params.toString(), false);
+  heartRain(24); showPanel("card");
+};
+
+document.getElementById("copyBtn").onclick = () => {
+  const input = document.getElementById("shareLink"), btn = document.getElementById("copyBtn");
+  const done = () => { btn.textContent = "¡Listo!"; setTimeout(() => { btn.textContent = "Copiar"; }, 1800); };
+  input.select();
+  if (navigator.clipboard) navigator.clipboard.writeText(input.value).then(done).catch(() => { document.execCommand("copy"); done(); });
+  else { document.execCommand("copy"); done(); }
+};
+
+/* ============ Interacción con el cielo ============ */
+function toSky(e) { return { x: e.clientX / S, y: e.clientY / S }; }
+cv.addEventListener("pointermove", e => {
+  pointer = toSky(e);
+  hoverStar = dipper.findIndex(d => Math.hypot(d.x - pointer.x, d.y - pointer.y) < 7);
+  hoverUmi = hoverStar >= 0 ? -1 : umi.findIndex(d => Math.hypot(d.x - pointer.x, d.y - pointer.y) < 5);
+  const onFire = Math.hypot(fire.x - pointer.x, fire.y - 5 - pointer.y) < 11;
+  cv.style.cursor = hoverStar >= 0 || hoverUmi >= 0 || onFire ? "pointer" : "default";
+});
+cv.addEventListener("pointerleave", () => { pointer = { x: -99, y: -99 }; hoverStar = -1; hoverUmi = -1; });
+cv.addEventListener("pointerdown", e => {
+  const p = toSky(e);
+  pointer = p;
+  const hit = dipper.findIndex(d => Math.hypot(d.x - p.x, d.y - p.y) < 8);
+  if (hit >= 0) {
+    if (hit === lit && awaiting && !typing) return lightStar(now);
+    dipper[hit].shake = now;
+    if (hit >= lit && phase !== "after") floater("sigue la flechita ✦", e.clientX, e.clientY);
+    else burst(dipper[hit].x, dipper[hit].y, 6, [C.gold], 18);
+    return;
+  }
+  const u = umi.findIndex(d => Math.hypot(d.x - p.x, d.y - p.y) < 6);
+  if (u >= 0) {
+    umi[u].shake = now; burst(umi[u].x, umi[u].y, 6, ["#c9d3ff", C.white], 14);
+    floater(u === 0 ? "Polaris · la que siempre marca el norte ✦" : "Osa Menor ✦", e.clientX, e.clientY);
+    return;
+  }
+  const s = shooting.find(s => Math.hypot(s.x - p.x, s.y - p.y) < 10);
+  if (s) { burst(s.x, s.y, 10, [C.white, "#c9d3ff"], 26); floater("pide un deseo ✦", e.clientX, e.clientY); s.life = s.max; return; }
+  if (Math.hypot(fire.x - p.x, fire.y - 5 - p.y) < 11) {
+    flareUntil = now + 0.7;
+    for (let i = 0; i < 18; i++) particles.push({ x: fire.x, y: fire.y - 10, vx: Math.random() * 34 - 17, vy: -22 - Math.random() * 34, life: 0, max: 1.2, col: i % 2 ? "#ffb347" : "#ffe27a" });
+    return;
+  }
+  burst(p.x, p.y, 5, ["#c9d3ff", C.white], 14); // pequeño destello donde toques
+});
+addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && awaiting && !typing && document.activeElement === document.body) { e.preventDefault(); lightStar(now); }
+});
+addEventListener("resize", layout);
+
+/* ============ Inicio ============ */
+layout(); renderHud();
+requestAnimationFrame(t => { now = t / 1000; requestAnimationFrame(frame); });
+
+function completeInstantly() {
+  lit = 7; lines = [];
+  for (let i = 1; i < 7; i++) lines.push({ a: i - 1, b: i, start: -10 });
+  lines.push({ a: 6, b: 3, start: -10 });
+  phase = "after"; celebrateAt = -10; renderHud();
+}
+
+// Si llega con el link de la cita: cielo completo + detalles
+const q = new URLSearchParams(location.search);
+if (q.get("fecha") && q.get("hora")) {
+  completeInstantly();
+  renderInvitation(q.get("fecha"), q.get("hora"), q.get("lugar") || "", location.href, true);
+  showPanel("card"); heartRain(20);
+} else {
+  say("✦", "Esta noche el cielo tiene algo que contarte.", {
+    onClick: () => say("✦", "Toca la estrella que parpadea. Cada una guarda un pedacito de mi historia.", { hint: "toca la estrella ✦", onTyped: () => { awaiting = true; } })
+  });
+}
 </script>
 </body>
 </html>
