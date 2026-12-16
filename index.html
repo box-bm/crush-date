@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Una pequeña luz ✦</title>
+<title>Para Deyan ✦</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
@@ -172,7 +172,7 @@
 
   <div id="invite" class="panel px hidden">
     <span class="icon">✦</span>
-    <h2>¿Me dejas invitarte a una cita?</h2>
+    <h2>Deyan, ¿me dejas invitarte a una cita?</h2>
     <p>Algo sencillo: un café, una caminata... o ver las estrellas de verdad.</p>
     <div class="btns">
       <button class="pbtn" id="btnYes">Sí <span class="g">✦</span></button>
@@ -236,7 +236,7 @@ const DIPPER = [
   ["Merak", 23.2,  5.6, "Quería contártelo aquí, bajo las estrellas que tanto te gustan."],
   ["Dubhe", 23.0,  0.3, "Gracias por aparecer justo cuando más lo necesitaba."]
 ];
-const FINAL = "La Osa Mayor. Tu constelación favorita. Desde que te conocí, también es un poco la mía.";
+const FINAL = "La Osa Mayor, Deyan. Tu constelación favorita. Desde que te conocí, también es un poco la mía.";
 
 const SKY = ["#060920", "#0a0f2e", "#0f1642", "#151e55", "#1e2667", "#2a3076", "#3a3b80", "#4d4589", "#61508f"];
 const C = {
@@ -827,7 +827,7 @@ if (q.get("fecha") && q.get("hora")) {
   renderInvitation(q.get("fecha"), q.get("hora"), q.get("lugar") || "", location.href, true);
   showPanel("card"); heartRain(20);
 } else {
-  say("✦", "Esta noche el cielo tiene algo que contarte.", {
+  say("✦ Para Deyan", "Deyan, esta noche el cielo tiene algo que contarte.", {
     onClick: () => say("✦", "Toca la estrella que parpadea. Cada una guarda un pedacito de mi historia.", { hint: "toca la estrella ✦", onTyped: () => { awaiting = true; } })
   });
 }
