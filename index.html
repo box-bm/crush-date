@@ -107,10 +107,14 @@
   form { text-align: left; }
   form label { display: block; font-family: "Press Start 2P"; font-size: 9px; color: var(--gold); margin: 14px 0 8px; }
   form input {
-    width: 100%; font-family: "VT323"; font-size: 24px; color: var(--text);
+    display: block; width: 100%; max-width: 100%; min-width: 0; min-height: 44px;
+    -webkit-appearance: none; appearance: none; border-radius: 0; font-family: "VT323"; font-size: 24px; color: var(--text);
     background: var(--panel-lo); border: none; padding: 8px 10px; outline: none;
     box-shadow: inset 0 0 0 3px #333c86; color-scheme: dark;
   }
+  /* Safari iOS: los inputs de fecha/hora traen ancho y alineación propios */
+  form input::-webkit-date-and-time-value { text-align: left; min-height: 1.2em; }
+  form input::-webkit-datetime-edit { padding: 0; }
   form input:focus { box-shadow: inset 0 0 0 3px var(--gold2); }
   form .pbtn { width: 100%; margin-top: 22px; }
 
@@ -142,7 +146,11 @@
       0 -4px 0 0 #06260f, 0 4px 0 0 #06260f, -4px 0 0 0 #06260f, 4px 0 0 0 #06260f,
       inset -4px -4px 0 0 #239a4c, inset 4px 4px 0 0 #8af0a8;
   }
-  #card { max-height: 92vh; overflow-y: auto; }
+  #card, #formPanel { top: 50%; max-height: 92vh; max-height: 92dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  @media (max-width: 640px) {
+    #formPanel { padding: 20px 18px; }
+    #formPanel form label { margin-top: 12px; }
+  }
   .hidden { display: none !important; }
 
   @keyframes blink { 50% { opacity: 0; } }
